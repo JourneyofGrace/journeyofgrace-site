@@ -73,7 +73,7 @@ role: Bookkeeper
 name: Sharon Plamann
 email: office@journeyofgrace.church
 
-Sharon is second-generation born and raised in Mesa, Arizona. She believes that the best training for her position as church secretary came from time working at a bank and being a yearbook editor in high school. Sharon came to Journey of Grace by the way of friendships with those who were already attending, primarily her future mother-in-law.
+Sharon is second-generation born and raised in Mesa, Arizona. She believes that the best training for her position as bookkeeper came from time working at a bank and being a yearbook editor in high school. Sharon came to Journey of Grace by the way of friendships with those who were already attending, primarily her future mother-in-law.
 
 Sharon loves the sense of community within our Journey of Grace family. This is where her faith became real and made commitments to salvation and sanctification through the Lord. Sharon’s been married to her husband, Guy, for over 40 years, they have two sons, Greg and Daniel, and six grandchildren.
 ::staff

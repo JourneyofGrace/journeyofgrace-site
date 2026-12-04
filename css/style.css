@@ -568,16 +568,15 @@ p.eventlist-empty {
 .eventlist-title {
   font-family: var(--font-serif);
   margin-bottom: 0.75rem;
-}
-
-.eventlist-title-link {
   color: var(--color-slate);
-  text-decoration: none;
 }
 
-.eventlist-title-link:hover {
-  color: var(--color-amber-deep);
-  text-decoration: none;
+.eventlist-title .eventlist-title-link {
+  color: var(--color-slate) !important;
+}
+
+.eventlist-title .eventlist-title-link:hover {
+  color: var(--color-amber-deep) !important;
 }
 
 .eventlist-meta {

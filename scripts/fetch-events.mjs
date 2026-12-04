@@ -688,7 +688,7 @@ ${grpCards.map((c) => renderCard(c)).join('\n')}
     : `    <!-- Group Events -->
     <h2 class="eventlist-section-heading">Small Group &amp; Life Group Events</h2>
     <div class="eventlist eventlist--groups">
-      <p class="eventlist-empty">No upcoming group events right now. Check back soon!</p>
+      <p class="eventlist-empty">Join us on Sundays and we can help you find a <a href="discipleship">life group</a> in your area.</p>
     </div>`;
 
   const newRegion = `${calHtml}\n${grpHtml}`;

@@ -114,19 +114,21 @@ renders a "no upcoming events" message instead of listing everything.
 
 | Variable | Contents | Effect |
 |----------|----------|--------|
-| `PCO_GROUP_WHITELIST` | Comma-separated group **ids**, **names**, or **type names** | Only events from matching groups are shown. Name entries use closest-match, so friendly names (e.g. `ROC Youth Group`, `Men's Breakfast`) resolve even if they differ slightly from the exact name in PCO. |
+| `PCO_GROUP_WHITELIST` | Comma-separated group **ids**, **names**, or **type names**; or `*` for every group | Only events from matching groups are shown. Name entries use closest-match, so friendly names (e.g. `ROC Youth Group`, `Men's Breakfast`) resolve even if they differ slightly from the exact name in PCO. `*` shows every group that has a future public event. |
 | `PCO_CALENDAR_TAG` | Comma-separated **tag names** | Only calendar events carrying at least one of these tags are shown. |
 
 Calendar items must also be marked **visible in Church Center**; group items
 must have **public** event visibility. Recurring series are collapsed to their
 next upcoming occurrence, and a whitelisted group only appears when it has a
 future public group event. PCO's Groups API cannot create group events, so
-future occurrences must be added in the Planning Center UI.
+future occurrences must be added in the Planning Center UI. Group cards use the
+group's PCO header image and its description/schedule/type text when the group
+event itself has no description.
 
 Both must be set as **Actions variables** (not secrets):
 
 ```bash
-gh variable set PCO_GROUP_WHITELIST -b "ROC Youth Group, Men's Breakfast" --repo JourneyOfGrace/journeyofgrace-site
+gh variable set PCO_GROUP_WHITELIST -b "*" --repo JourneyOfGrace/journeyofgrace-site
 gh variable set PCO_CALENDAR_TAG -b "website" --repo JourneyOfGrace/journeyofgrace-site
 ```
 
@@ -138,7 +140,7 @@ To preview locally without PCO credentials, run with mock data:
 
 ```bash
 MOCK=1 node scripts/fetch-events.mjs                            # everything empty -> both sections show placeholders
-MOCK=1 PCO_CALENDAR_TAG=website PCO_GROUP_WHITELIST="ROC Youth Group, Men's Breakfast" node scripts/fetch-events.mjs
+MOCK=1 PCO_CALENDAR_TAG=website PCO_GROUP_WHITELIST="*" node scripts/fetch-events.mjs
 ```
 
 ## Setup

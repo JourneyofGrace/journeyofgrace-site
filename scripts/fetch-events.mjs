@@ -220,14 +220,36 @@ function cleanLocationName(raw) {
     : 'Journey of Grace';
 }
 
-// Build a card model from a calendar event instance.
-function calendarCard(inst) {
+function stripHtml(s) {
+  return String(s || '')
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&quot;/gi, '"')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function nameKey(s) {
+  return brandText(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+// Build a card model from a calendar event instance. Calendar events often
+// carry no description or image of their own, so fall back to matching group
+// metadata (description, schedule, type, location, header image).
+function calendarCard(inst, meta, group) {
   const a = inst.attributes;
+  const info = meta || {};
+  const grp = group || {};
   const startLocal = phx(a.starts_at);
   const endLocal = phx(a.ends_at || a.starts_at);
   const dateLocalIso = `${startLocal.getUTCFullYear()}-${pad(startLocal.getUTCMonth() + 1)}-${pad(startLocal.getUTCDate())}`;
   const locName = cleanLocationName(typeof a.location === 'string' ? a.location : (a.location && a.location.name) || '');
-  const name = brandText(a.name || 'Church Event');
+  const name = brandText(info.name || a.name || 'Church Event');
   const addressLines = [];
   if (locName) addressLines.push(locName);
   addressLines.push('955 East University Drive', 'Mesa, AZ, 85203');
@@ -246,7 +268,9 @@ function calendarCard(inst) {
     year: startLocal.getUTCFullYear(),
     dateLocalIso,
     addressLines,
-    description: '',
+    description: brandText(info.description || grp.description || grp.schedule || grp.typeDescription || grp.locationName || ''),
+    groupName: brandText(grp.name || ''),
+    imageUrl: realHeaderImage(info.imageUrl || grp.image || ''),
     googleUrl: googleCalendarLink(name, a.starts_at, a.ends_at || a.starts_at, a.all_day_event, addressLines.join(', ')),
   };
 }
@@ -259,8 +283,9 @@ function realHeaderImage(url) {
   return url;
 }
 
-// Build a card model from a group event.
-function groupCard(ev, groupName, locationName, headerImage, groupLink) {
+// Build a card model from a group event. PCO group events usually have no
+// description, so fall back to the group's own description/schedule/type.
+function groupCard(ev, groupName, locationName, headerImage, groupLink, groupDescription, groupSchedule, groupTypeDescription) {
   const a = ev.attributes;
   const startLocal = phx(a.starts_at);
   const endLocal = phx(a.ends_at || a.starts_at);
@@ -284,7 +309,7 @@ function groupCard(ev, groupName, locationName, headerImage, groupLink) {
     year: startLocal.getUTCFullYear(),
     dateLocalIso,
     addressLines,
-    description: brandText((a.description || '').trim()),
+    description: brandText(stripHtml(a.description || groupDescription || groupSchedule || groupTypeDescription || '')),
     groupName: brandText(groupName || ''),
     imageUrl: realHeaderImage(headerImage || ''),
     googleUrl: googleCalendarLink(name, a.starts_at, a.ends_at || a.starts_at, false, addressLines.join(', ')),
@@ -432,11 +457,52 @@ async function fetchAll() {
     return { calCards: tagFilteredCal, grpCards: whitelistedGrp, today };
   }
 
+  // Load all groups once so whitelist matching sees every group, and calendar
+  // cards can borrow group images/descriptions when the event lacks them.
+  const groupsRes = await apiAll('/groups/v2/groups?per_page=100&include=group_type,location', 'groups');
+  const groupTypes = {};
+  for (const t of groupsRes.included) {
+    if (t.type === 'GroupType') {
+      groupTypes[t.id] = {
+        name: (t.attributes && t.attributes.name) || '',
+        description: stripHtml(t.attributes && t.attributes.description),
+      };
+    }
+  }
+  const groupLocNames = {};
+  for (const l of groupsRes.included) {
+    if (l.type === 'Location') groupLocNames[l.id] = (l.attributes && l.attributes.name) || '';
+  }
+  const groupsById = {};
+  for (const g of groupsRes.data) {
+    const a = g.attributes || {};
+    const gt = g.relationships && g.relationships.group_type && g.relationships.group_type.data;
+    const gl = g.relationships && g.relationships.location && g.relationships.location.data;
+    const typeInfo = gt ? groupTypes[gt.id] : null;
+    const hi = a.header_image || {};
+    groupsById[g.id] = {
+      id: g.id,
+      name: a.name,
+      typeName: typeInfo ? typeInfo.name : '',
+      typeDescription: typeInfo ? typeInfo.description : '',
+      description: stripHtml(a.description_as_plain_text || a.description || ''),
+      schedule: (a.schedule || '').trim(),
+      locationName: gl ? groupLocNames[gl.id] : '',
+      eventsVisibility: a.events_visibility,
+      image: hi.original || hi.medium || '',
+      publicUrl: a.public_church_center_web_url || '',
+    };
+  }
+  const groupByName = new Map();
+  for (const g of Object.values(groupsById)) {
+    const key = nameKey(g.name);
+    if (key && !groupByName.has(key)) groupByName.set(key, g);
+  }
+
   const calInstances = await apiAll(
     `/calendar/v2/event_instances?where[starts_at][gt]=${today}&order=starts_at&per_page=100&include=event`,
     'calendar event_instances'
   );
-  const calCards = calInstances.data.map((inst) => calendarCard(inst));
 
   // Calendar events must be both tagged for the website and public in Church
   // Center. Paginate so events later in the calendar are not skipped.
@@ -450,12 +516,22 @@ async function fetchAll() {
     }
     const calEventMeta = {};
     for (const ev of evRes.data) {
+      const a = ev.attributes || {};
       const tagIds = ((ev.relationships && ev.relationships.tags && ev.relationships.tags.data) || []).map((r) => r.id);
       calEventMeta[ev.id] = {
+        name: a.name || '',
         tags: tagIds.map((id) => tagNames[id]).filter(Boolean),
-        visible: !!(ev.attributes && ev.attributes.visible_in_church_center),
+        visible: !!a.visible_in_church_center,
+        description: stripHtml(a.description || a.summary || ''),
+        imageUrl: a.image_url || '',
       };
     }
+    const calCards = calInstances.data.map((inst) => {
+      const eventId = inst.relationships && inst.relationships.event && inst.relationships.event.data && inst.relationships.event.data.id;
+      const meta = calEventMeta[eventId] || {};
+      const group = groupByName.get(nameKey(meta.name || (inst.attributes && inst.attributes.name)));
+      return calendarCard(inst, meta, group);
+    });
     filteredCal = calCards.filter((c) => {
       const meta = calEventMeta[c.eventId];
       return meta && meta.visible && inCalendarTag(meta.tags, calTags);
@@ -478,33 +554,17 @@ async function fetchAll() {
     console.log('Calendar tag filter not configured — no calendar events shown (fail closed).');
   }
 
-  // Resolve the whitelist against ALL groups (not just groups that happen to
-  // appear in the first page of events), then keep only public group events.
+  // Keep only public group events. `PCO_GROUP_WHITELIST=*` opts into every
+  // public group; otherwise the whitelist remains fail-closed.
   const whitelist = parseWhitelist();
+  const showAllGroups = whitelist.includes('*');
   let grpCards = [];
   let dropped = 0;
   let hidden = 0;
   if (whitelist.length) {
-    const groupsRes = await apiAll('/groups/v2/groups?per_page=100&include=group_type', 'groups');
-    const typeNames = {};
-    for (const t of groupsRes.included) {
-      if (t.type === 'GroupType') typeNames[t.id] = (t.attributes && t.attributes.name) || '';
-    }
-    const groupsById = {};
-    for (const g of groupsRes.data) {
-      const a = g.attributes || {};
-      const gt = g.relationships && g.relationships.group_type && g.relationships.group_type.data;
-      const hi = a.header_image || {};
-      groupsById[g.id] = {
-        id: g.id,
-        name: a.name,
-        typeName: gt ? typeNames[gt.id] : '',
-        eventsVisibility: a.events_visibility,
-        image: hi.original || hi.medium || '',
-        publicUrl: a.public_church_center_web_url || '',
-      };
-    }
-    const matchedGroupIds = buildMatchedGroupIds(groupsById, whitelist);
+    const matchedGroupIds = showAllGroups
+      ? new Set(Object.keys(groupsById))
+      : buildMatchedGroupIds(groupsById, whitelist);
 
     const grpEvents = await apiAll(
       `/groups/v2/events?where[starts_at][gt]=${today}&order=starts_at&per_page=100&include=group,location`,
@@ -516,6 +576,8 @@ async function fetchAll() {
     }
 
     const groupsWithUpcoming = new Set();
+    const seenSeries = new Set();
+    let collapsed = 0;
     grpCards = grpEvents.data.map((ev) => {
       const gId = ev.relationships && ev.relationships.group && ev.relationships.group.data && ev.relationships.group.data.id;
       const group = groupsById[gId];
@@ -528,8 +590,24 @@ async function fetchAll() {
         hidden++;
         return null;
       }
+      const repeat = ev.relationships && ev.relationships.repeating_event && ev.relationships.repeating_event.data;
+      const seriesKey = repeat && repeat.id ? `r:${repeat.id}` : `e:${ev.id}`;
+      if (seenSeries.has(seriesKey)) {
+        collapsed++;
+        return null;
+      }
+      seenSeries.add(seriesKey);
       const lId = ev.relationships && ev.relationships.location && ev.relationships.location.data && ev.relationships.location.data.id;
-      return groupCard(ev, group.name, lId ? locNames[lId] : '', group.image, group.publicUrl || `${GROUPS_DIR}/${gId}`);
+      return groupCard(
+        ev,
+        group.name,
+        lId ? locNames[lId] : '',
+        group.image,
+        group.publicUrl || `${GROUPS_DIR}/${gId}`,
+        group.description,
+        group.schedule,
+        group.typeDescription
+      );
     }).filter(Boolean);
 
     const emptyGroups = [...matchedGroupIds]
@@ -537,9 +615,10 @@ async function fetchAll() {
       .map((gId) => groupsById[gId] && groupsById[gId].name)
       .filter(Boolean);
     if (emptyGroups.length) {
-      console.log(`Whitelisted groups with no upcoming events: ${emptyGroups.join(', ')}`);
+      console.log(`Groups with no upcoming events: ${emptyGroups.join(', ')}`);
     }
-    console.log(`Group whitelist active (${whitelist.join(', ')}): kept ${grpCards.length}, dropped ${dropped}, hidden ${hidden} (non-public events)`);
+    const filterLabel = showAllGroups ? 'all groups' : whitelist.join(', ');
+    console.log(`Group filter active (${filterLabel}): kept ${grpCards.length}, dropped ${dropped}, hidden ${hidden} (non-public events), collapsed ${collapsed} recurring instances`);
   } else {
     console.log('Group whitelist not configured — no group events shown (fail closed).');
   }

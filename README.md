@@ -128,7 +128,11 @@ skipped entirely, so their "View Event" links can never 404. Group cards use the
 group's PCO header image and its description/schedule/type text when the group
 event itself has no description. Cards without a real uploaded image (or that
 only have one of PCO's generic placeholder images) fall back to the branded
-default artwork at `assets/img/event-default.svg`.
+default artwork at `assets/img/event-default.svg`. When a scheduled occurrence
+has its own name in PCO (the EventTime name) that differs from the event title —
+e.g. a "Family First Sunday" service scheduled as "Family First Breakfast" — it
+appears as a smaller subtitle under the title. Occurrences with multiple time
+blocks (Setup/Teardown) are left without a subtitle.
 
 Both must be set as **Actions variables** (not secrets):
 

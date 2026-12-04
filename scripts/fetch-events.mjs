@@ -125,6 +125,15 @@ function renderCard(ev) {
   const monthFull = MONTHS_FULL[ev.month];
   const year = ev.year;
 
+  // Card title = event (series) name. PCO's scheduled-event (EventTime) name
+  // can differ — e.g. a "Family First Sunday" event scheduled as a breakfast.
+  // Show it as a small subtitle, but only when the instance has a single
+  // scheduled time (multi-block events like Setup/Teardown stay clean).
+  const titleKey = String(ev.name || '').trim().toLowerCase();
+  const scheduledNames = (ev.scheduledNames || []).map((n) => String(n).trim()).filter(Boolean);
+  const extraNames = scheduledNames.filter((n) => n.toLowerCase() !== titleKey);
+  const showScheduled = scheduledNames.length === 1 && extraNames.length === 1;
+
   const time12 = allDay ? 'All Day' : fmt12(ev.startLocal);
   const time24 = allDay ? '' : fmt24(ev.startLocal);
   const start12 = allDay ? 'All Day' : fmt12(ev.startLocal);
@@ -173,7 +182,7 @@ ${thumb}
         </a>
         <div class="eventlist-column-info">
           <h1 class="eventlist-title"><a href="${link}" class="eventlist-title-link">${esc(ev.name)}</a></h1>
-          <ul class="eventlist-meta event-meta">
+${showScheduled ? `          <p class="eventlist-subtitle">${esc(extraNames[0])}</p>\n` : ''}          <ul class="eventlist-meta event-meta">
             <li class="eventlist-meta-item eventlist-meta-date event-meta-item">
               <time class="event-date" datetime="${dateAttr}">${wday}, ${monthFull} ${day}, ${year}</time>
             </li>
@@ -245,7 +254,7 @@ function nameKey(s) {
 // Build a card model from a calendar event instance. Calendar events often
 // carry no description or image of their own, so fall back to matching group
 // metadata (description, schedule, type, location, header image).
-function calendarCard(inst, meta, group) {
+function calendarCard(inst, meta, group, eventTimes) {
   const a = inst.attributes;
   const info = meta || {};
   const grp = group || {};
@@ -254,6 +263,7 @@ function calendarCard(inst, meta, group) {
   const dateLocalIso = `${startLocal.getUTCFullYear()}-${pad(startLocal.getUTCMonth() + 1)}-${pad(startLocal.getUTCDate())}`;
   const locName = cleanLocationName(typeof a.location === 'string' ? a.location : (a.location && a.location.name) || '');
   const name = brandText(info.name || a.name || 'Church Event');
+  const scheduledNames = (eventTimes || []).map((t) => brandText(String(t || '').trim())).filter(Boolean);
   const addressLines = [];
   if (locName) addressLines.push(locName);
   addressLines.push('955 East University Drive', 'Mesa, AZ, 85203');
@@ -262,6 +272,7 @@ function calendarCard(inst, meta, group) {
   return {
     eventId: eventId || '',
     name,
+    scheduledNames,
     link: a.church_center_url || `${CHURCH_CENTER}/calendar`,
     allDay: !!a.all_day_event,
     startLocal,
@@ -504,7 +515,7 @@ async function fetchAll() {
   }
 
   const calInstances = await apiAll(
-    `/calendar/v2/event_instances?where[starts_at][gt]=${today}&order=starts_at&per_page=100&include=event`,
+    `/calendar/v2/event_instances?where[starts_at][gt]=${today}&order=starts_at&per_page=100&include=event,event_times`,
     'calendar event_instances'
   );
 
@@ -519,6 +530,10 @@ async function fetchAll() {
       if (t.type === 'Tag') tagNames[t.id] = (t.attributes && t.attributes.name) || '';
     }
     const calEventMeta = {};
+    const eventTimeNames = {};
+    for (const inc of calInstances.included || []) {
+      if (inc.type === 'EventTime') eventTimeNames[inc.id] = (inc.attributes && inc.attributes.name) || '';
+    }
     for (const ev of evRes.data) {
       const a = ev.attributes || {};
       const tagIds = ((ev.relationships && ev.relationships.tags && ev.relationships.tags.data) || []).map((r) => r.id);
@@ -534,7 +549,9 @@ async function fetchAll() {
       const eventId = inst.relationships && inst.relationships.event && inst.relationships.event.data && inst.relationships.event.data.id;
       const meta = calEventMeta[eventId] || {};
       const group = groupByName.get(nameKey(meta.name || (inst.attributes && inst.attributes.name)));
-      return calendarCard(inst, meta, group);
+      const timeIds = ((inst.relationships && inst.relationships.event_times && inst.relationships.event_times.data) || []).map((r) => r.id);
+      const times = timeIds.map((id) => eventTimeNames[id]).filter(Boolean);
+      return calendarCard(inst, meta, group, times);
     });
     filteredCal = calCards.filter((c) => {
       const meta = calEventMeta[c.eventId];

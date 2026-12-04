@@ -580,6 +580,15 @@ p.eventlist-empty {
   color: var(--color-slate);
 }
 
+/* Scheduled occurrence name, shown only when it differs from the event title. */
+.eventlist-subtitle {
+  margin: -0.4rem 0 0.9rem;
+  font-size: 1rem;
+  line-height: 1.4;
+  color: var(--color-amber-deep);
+  font-style: italic;
+}
+
 .eventlist-title .eventlist-title-link {
   color: var(--color-slate) !important;
 }

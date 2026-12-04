@@ -9,6 +9,10 @@ const __dirname = path.dirname(__filename);
 const APP_ID = process.env.PCO_CLIENT_ID || process.env.PCO_APP_ID;
 const SECRET = process.env.PCO_SECRET;
 
+// Fallback card artwork when an event/group has no uploaded image (or only a
+// generic PCO placeholder). Keeps every card visually consistent.
+const DEFAULT_EVENT_IMAGE = 'assets/img/event-default.svg';
+
 function api(apiPath) {
   return new Promise((resolve, reject) => {
     const auth = 'Basic ' + Buffer.from(`${APP_ID}:${SECRET}`).toString('base64');
@@ -270,7 +274,7 @@ function calendarCard(inst, meta, group) {
     addressLines,
     description: brandText(info.description || grp.description || grp.schedule || grp.typeDescription || grp.locationName || ''),
     groupName: brandText(grp.name || ''),
-    imageUrl: realHeaderImage(info.imageUrl || grp.image || ''),
+    imageUrl: realHeaderImage(info.imageUrl || grp.image || '') || DEFAULT_EVENT_IMAGE,
     googleUrl: googleCalendarLink(name, a.starts_at, a.ends_at || a.starts_at, a.all_day_event, addressLines.join(', ')),
   };
 }
@@ -311,7 +315,7 @@ function groupCard(ev, groupName, locationName, headerImage, groupLink, groupDes
     addressLines,
     description: brandText(stripHtml(a.description || groupDescription || groupSchedule || groupTypeDescription || '')),
     groupName: brandText(groupName || ''),
-    imageUrl: realHeaderImage(headerImage || ''),
+    imageUrl: realHeaderImage(headerImage || '') || DEFAULT_EVENT_IMAGE,
     googleUrl: googleCalendarLink(name, a.starts_at, a.ends_at || a.starts_at, false, addressLines.join(', ')),
   };
 }
@@ -577,6 +581,7 @@ async function fetchAll() {
 
     const groupsWithUpcoming = new Set();
     const seenSeries = new Set();
+    const noPublicNames = new Set();
     let collapsed = 0;
     grpCards = grpEvents.data.map((ev) => {
       const gId = ev.relationships && ev.relationships.group && ev.relationships.group.data && ev.relationships.group.data.id;
@@ -588,6 +593,14 @@ async function fetchAll() {
       groupsWithUpcoming.add(gId);
       if (group.eventsVisibility !== 'public') {
         hidden++;
+        return null;
+      }
+      // Only list groups that have a public Church Center page: the card's
+      // "View Event" button links there, and PCO returns a null
+      // public_church_center_web_url for groups not listed in Church Center
+      // (so /groups/<id> would 404). Not public = not listed.
+      if (!group.publicUrl) {
+        noPublicNames.add(group.name);
         return null;
       }
       const repeat = ev.relationships && ev.relationships.repeating_event && ev.relationships.repeating_event.data;
@@ -610,6 +623,9 @@ async function fetchAll() {
       );
     }).filter(Boolean);
 
+    if (noPublicNames.size) {
+      console.log(`Groups without a public Church Center page (not listed): ${[...noPublicNames].join(', ')}`);
+    }
     const emptyGroups = [...matchedGroupIds]
       .filter((gId) => !groupsWithUpcoming.has(gId))
       .map((gId) => groupsById[gId] && groupsById[gId].name)

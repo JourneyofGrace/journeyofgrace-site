@@ -5,7 +5,7 @@
 
 ::ministry Family Ministries
 - [Kids Ministry](kids-min)
-- [Youth Group](youth-group)
+- [Youth Ministry](youth-group)
 
 ::ministry Discipleship Ministries
 - [Life Groups](discipleship)

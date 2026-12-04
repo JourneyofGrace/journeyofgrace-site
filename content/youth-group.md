@@ -3,7 +3,7 @@
 
 ## Who We Are
 
-**ROC Student Ministries** exists to develop the youth of Journey of Grace Church of the Nazarene into lifelong disciples of Jesus that are connected to, and engaged in, the Kingdom of God and His Church.
+**Our Student Ministry** exists to develop junior high and high school students into lifelong disciples of Jesus that are connected to, and engaged in, the Kingdom of God and His Church. We do this by supporting families who already follow Jesus, and by being that family for those who need one.
 
 ## How You Can Get Involved
 

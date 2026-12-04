@@ -121,9 +121,14 @@ Calendar items must also be marked **visible in Church Center**; group items
 must have **public** event visibility. Recurring series are collapsed to their
 next upcoming occurrence, and a whitelisted group only appears when it has a
 future public group event. PCO's Groups API cannot create group events, so
-future occurrences must be added in the Planning Center UI. Group cards use the
+future occurrences must be added in the Planning Center UI. A group is only
+listed when it also has a public Church Center group page
+(`public_church_center_web_url`); groups that are not listed publicly are
+skipped entirely, so their "View Event" links can never 404. Group cards use the
 group's PCO header image and its description/schedule/type text when the group
-event itself has no description.
+event itself has no description. Cards without a real uploaded image (or that
+only have one of PCO's generic placeholder images) fall back to the branded
+default artwork at `assets/img/event-default.svg`.
 
 Both must be set as **Actions variables** (not secrets):
 

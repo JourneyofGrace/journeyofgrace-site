@@ -7,7 +7,7 @@
 
 We desire to be a neighborhood church that reaches out and impacts the community for the Kingdom of God. We exist to serve everyone created in God’s image, and to invite all to become disciples of Jesus. The church of the Nazarene has always desired to serve the marginalized, those on the outside, and those that are wondering about who God is. We desire to love like Jesus, grow closer to God and to each other, and to serve those who aren’t yet a part of our church family.
 
-In 2021 our church board, along with our congregation, moved together to change the name of our church to Journey of Grace Church of the Nazarene to better reflect who we are as a congregation and our desire to invite those who are not here yet to allow us to journey along side them in their walk, extending the grace we all need.
+In 2021 our church board, along with our congregation, moved together to change the name of our church to Journey of Grace Church of the Nazarene to better reflect who we are and our desire to invite all who are willing to join us on the journey with Jesus.
 
 We’d love to meet you, please feel free to check out more information about [visiting our church](visit) or [getting connected](connect) through our ministries.
 
@@ -49,7 +49,7 @@ attrib: — Kurtis
 
 Kurtis served as youth pastor of Journey of Grace (formerly Mesa First) from 2003-2013. He, his wife Emily and son Malachi, then moved to Ecuador and helped plant a church with Ardeo Global. In 2016 the Strunk family returned to the States and served on the pastoral team at City First Church of The Nazarene in Eugene, Oregon.
 
-Feeling God was calling them to a time of waiting in the desert, the Strunks moved back to Arizona where they enjoyed the fellowship of other believers in a house church for two years. During this time they added Vivienne to their family and felt God preparing them for their next adventure.
+Sensing God was calling them to a time of waiting in the desert, the Strunks moved back to Arizona where they fellowshipped in a house church before returning to Journey of Grace.
 ::staff
 
 ::staff
@@ -69,7 +69,7 @@ Wilf & Arlene count five as their children: Nathan & Sarah (married), Aaron, Cry
 
 ::staff
 img: assets/img/vendor/1558114088276-8B9YLSKHEBASJXL71PO1-DSCF3258-Edit.jpg
-role: Office Manager
+role: Bookkeeper
 name: Sharon Plamann
 email: office@journeyofgrace.church
 

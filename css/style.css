@@ -484,10 +484,12 @@ p.eventlist-empty {
   overflow: hidden;
 }
 
-/* Group event cards with header images: the runtime CSS hides thumbnails via
-   the body:not(.event-thumbnails) and img:not(.loaded) guards (the thumbnails
-   script only checks .eventlist--upcoming / --past). Override them here with a
-   clean flex row so whitelisted group images display properly. */
+/* Event cards (both upcoming/calendar and group events) with thumbnails: the
+   runtime CSS hides thumbnails via the body:not(.event-thumbnails) and
+   img:not(.loaded) guards (the thumbnails script only checks
+   .eventlist--upcoming / --past). Override them here with a clean flex row so
+   real images and the JOG default artwork display on every card. */
+.eventlist--upcoming .eventlist-event,
 .eventlist--groups .eventlist-event {
   display: flex;
   align-items: flex-start;
@@ -495,6 +497,7 @@ p.eventlist-empty {
   position: relative;
 }
 
+.eventlist--upcoming .eventlist-column-thumbnail,
 .eventlist--groups .eventlist-column-thumbnail {
   display: block !important;
   float: none;
@@ -507,6 +510,7 @@ p.eventlist-empty {
   background: transparent;
 }
 
+.eventlist--upcoming .eventlist-column-thumbnail img,
 .eventlist--groups .eventlist-column-thumbnail img {
   display: block;
   width: 100%;
@@ -516,6 +520,7 @@ p.eventlist-empty {
   object-fit: cover;
 }
 
+.eventlist--upcoming .eventlist-column-date,
 .eventlist--groups .eventlist-column-date {
   position: static !important;
   float: none;
@@ -524,12 +529,14 @@ p.eventlist-empty {
   text-decoration: none;
 }
 
+.eventlist--upcoming .eventlist-datetag,
 .eventlist--groups .eventlist-datetag {
   position: static !important;
   top: 0;
   right: auto;
 }
 
+.eventlist--upcoming .eventlist-column-info,
 .eventlist--groups .eventlist-column-info {
   float: none;
   flex: 1 1 auto;
@@ -539,10 +546,12 @@ p.eventlist-empty {
 }
 
 @media (max-width: 639px) {
+  .eventlist--upcoming .eventlist-event,
   .eventlist--groups .eventlist-event {
     flex-wrap: wrap;
   }
 
+  .eventlist--upcoming .eventlist-column-thumbnail,
   .eventlist--groups .eventlist-column-thumbnail {
     flex: 0 0 100%;
     width: 100%;

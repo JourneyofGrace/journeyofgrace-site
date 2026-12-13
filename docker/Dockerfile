@@ -26,10 +26,10 @@ COPY --from=build /src /usr/share/nginx/html/
 # Mount real Let's Encrypt certs over /etc/letsencrypt to replace it (see
 # docs/TLS.md).
 RUN apk add --no-cache openssl \
-    && mkdir -p /etc/letsencrypt/live/test.journeyofgrace.church \
+    && mkdir -p /etc/letsencrypt/live/journeyofgrace.church \
     && openssl req -x509 -nodes -newkey rsa:2048 -days 825 \
-        -keyout /etc/letsencrypt/live/test.journeyofgrace.church/privkey.pem \
-        -out /etc/letsencrypt/live/test.journeyofgrace.church/fullchain.pem \
+        -keyout /etc/letsencrypt/live/journeyofgrace.church/privkey.pem \
+        -out /etc/letsencrypt/live/journeyofgrace.church/fullchain.pem \
         -subj "/CN=${DOMAIN}" \
         -addext "subjectAltName=DNS:${DOMAIN},DNS:www.${DOMAIN}" 2>/dev/null \
     && apk del openssl

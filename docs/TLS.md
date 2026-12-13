@@ -1,10 +1,20 @@
 # TLS (Let's Encrypt) setup
 
 The site is served over HTTPS on the OCI server with a real Let's Encrypt
-certificate for **test.journeyofgrace.church** (HTTP-01 webroot challenge,
-fully automatic renewal). A wildcard cert (`*.journeyofgrace.church` +
-`journeyofgrace.church`) was issued once via manual DNS-01 but is NOT
-auto-renewed; revisit wildcard automation when moving DNS to Cloudflare.
+certificate for **journeyofgrace.church** (SANs: `journeyofgrace.church`,
+`test.journeyofgrace.church`; HTTP-01 webroot challenge, fully automatic
+renewal). `test.journeyofgrace.church` still resolves to the same server and
+serves the same content.
+
+`www.journeyofgrace.church` is **not** on this server yet (its DNS still points
+at Squarespace). Once the `www` record is changed to the server, add
+`-d www.journeyofgrace.church` to the bootstrap command and re-run it (see
+below); the nginx server block already lists `www`.
+
+A wildcard cert (`*.journeyofgrace.church` + `journeyofgrace.church`) was issued
+once via manual DNS-01 but expired 2026-11-08; it has been replaced by the
+webroot cert above (apex + test only, so subdomains other than `test` are no
+longer covered). Revisit wildcard automation when moving DNS to Cloudflare.
 
 ## How it works
 
@@ -17,27 +27,29 @@ auto-renewed; revisit wildcard automation when moving DNS to Cloudflare.
   container (read-only). Mounting only `live/<domain>` does NOT work: certbot's
   `live/*.pem` are symlinks into `archive/`, and nginx can't resolve them when
   the archive is outside the mount.
-- nginx `:443` reads `/etc/letsencrypt/live/test.journeyofgrace.church/{fullchain,privkey}.pem`.
+- nginx `:443` reads `/etc/letsencrypt/live/journeyofgrace.church/{fullchain,privkey}.pem`.
   The Dockerfile bakes a self-signed placeholder at that path so the container
   starts anywhere; the mount replaces it on the server.
 - Renewal: systemd timer `jog-tls-renew.timer` (03:12 + 15:12 UTC daily) runs
-  `scripts/tls-renew.sh test.journeyofgrace.church`, which calls
-  `certbot renew --cert-name <host> --webroot -w webroot` and reloads nginx.
+  `scripts/tls-renew.sh` with no hostname, which calls
+  `certbot renew --webroot -w webroot` (every lineage) and reloads nginx.
   The stock `certbot-renew.timer` is disabled to avoid double renewal.
 
 ## First-time setup (already done on the OCI server; documented for elsewhere)
 
 ```bash
 # 1. DNS: A record for the hostname must point at this server
-#    (test.journeyofgrace.church -> 129.146.181.82).
+#    (journeyofgrace.church and test.journeyofgrace.church -> 129.146.181.82).
 
 # 2. Install Certbot 5.x (EPEL only provides 3.1.0) and issue the first cert:
 sudo dnf install -y python3.11 python3.11-pip
 sudo python3.11 -m venv /opt/certbot-venv
 sudo /opt/certbot-venv/bin/pip install --upgrade pip certbot
 sudo CERTBOT_CMD=/opt/certbot-venv/bin/certbot \
-  scripts/tls-renew.sh test.journeyofgrace.church --bootstrap
+  scripts/tls-renew.sh journeyofgrace.church --bootstrap
 # (the container must already run with the webroot volume from docker-compose.yml)
+# Add more SANs with: certbot certonly --webroot -w webroot \
+#   -d journeyofgrace.church -d www.journeyofgrace.church --cert-name journeyofgrace.church
 
 # 3. Serve the real cert: docker-compose.yml already mounts /etc/letsencrypt,
 #    so just recreate the web container:
@@ -58,7 +70,8 @@ sudo systemctl enable --now jog-tls-renew.timer
 Issued 2026-08-10 with:
 `certbot certonly --manual --preferred-challenges dns-01 -d journeyofgrace.church -d "*.journeyofgrace.church"`
 (requires TXT records `_acme-challenge.journeyofgrace.church` at Namecheap;
-expired 2026-11-08, NOT auto-renewing). When DNS moves to Cloudflare, switch to
+expired 2026-11-08 and replaced on 2026-12-13 by the webroot cert for the apex
+plus `test`). When DNS moves to Cloudflare, switch to
 `certbot-dns-cloudflare` for automated wildcard renewal, then point nginx at
 `/etc/letsencrypt/live/journeyofgrace.church/...`.
 
@@ -68,4 +81,4 @@ expired 2026-11-08, NOT auto-renewing). When DNS moves to Cloudflare, switch to
   the whole /etc/letsencrypt, not just live/<domain>.
 - **challenge 404**: token written to host webroot but container not recreated
   with the `./webroot/.well-known` volume.
-- **verify renewal**: `sudo /opt/certbot-venv/bin/certbot renew --cert-name test.journeyofgrace.church --webroot -w webroot --dry-run --no-random-sleep-on-renew`
+- **verify renewal**: `sudo /opt/certbot-venv/bin/certbot renew --webroot -w webroot --dry-run --no-random-sleep-on-renew`

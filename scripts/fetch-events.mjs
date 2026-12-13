@@ -553,14 +553,13 @@ async function fetchAll() {
       const times = timeIds.map((id) => eventTimeNames[id]).filter(Boolean);
       return calendarCard(inst, meta, group, times);
     });
+    // Calendar events must be tagged for the website. The tag is authoritative:
+    // a tagged event is listed even when it is not published in Church Center
+    // (staff often tag an event before publishing it there).
     filteredCal = calCards.filter((c) => {
       const meta = calEventMeta[c.eventId];
-      return meta && meta.visible && inCalendarTag(meta.tags, calTags);
+      return meta && inCalendarTag(meta.tags, calTags);
     });
-    const notPublic = calCards.filter((c) => {
-      const meta = calEventMeta[c.eventId];
-      return !meta || !meta.visible;
-    }).length;
     // A monthly event produces an instance per month. Show the next
     // occurrence of each event series instead of 20+ duplicate cards.
     const seenSeries = new Set();
@@ -570,7 +569,11 @@ async function fetchAll() {
       seenSeries.add(c.eventId);
       return true;
     });
-    console.log(`Calendar tag filter active (${calTags.join(', ')}): kept ${filteredCal.length}, dropped ${calCards.length - beforeDedupe} (${notPublic} not public), collapsed ${beforeDedupe - filteredCal.length} recurring instances`);
+    const unpublished = filteredCal.filter((c) => {
+      const meta = calEventMeta[c.eventId];
+      return meta && !meta.visible;
+    }).length;
+    console.log(`Calendar tag filter active (${calTags.join(', ')}): kept ${filteredCal.length}, dropped ${calCards.length - beforeDedupe} (not tagged), collapsed ${beforeDedupe - filteredCal.length} recurring instances${unpublished ? ` (${unpublished} not published in Church Center)` : ''}`);
   } else {
     console.log('Calendar tag filter not configured — no calendar events shown (fail closed).');
   }

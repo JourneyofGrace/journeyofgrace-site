@@ -100,10 +100,12 @@ points to the live form via a prominent link that opens
    `src="..."` into `calendarEmbedUrl` in `js/config.js`.
    (You may paste the **entire `<iframe>` snippet** instead — the site accepts either.)
 
-**Important:** only events published to Church Center are visible to the public.
-In Calendar, open each event and set **Church Center visibility = "Published"**
-(Calendar → Events → event → Church Center tab). Until an event is published, the
-embed will look empty.
+**Important:** the site's event list (below the embedded calendar) is driven by
+the **`website` tag** in Planning Center — tag an event and it appears on the
+site at the next refresh, whether or not it is published in Church Center.
+The **Church Center calendar embed** is separate: it only shows events that are
+published there (Calendar → Events → event → Church Center tab → visibility =
+"Published"). Until an event is published, the embed will look empty.
 
 Then commit and push — GitHub Pages auto-deploys (below).
 

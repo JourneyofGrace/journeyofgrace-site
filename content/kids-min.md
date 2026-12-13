@@ -7,7 +7,7 @@ Journey of Grace Kids Ministry includes children from birth through fifth grade,
 
 ## How You Can Get Involved
 
-It’s easy for kids and families to jump right in! There are classes going on every Sunday. Simply stop by our check-in desk just inside the Little’s Wing and we can help you get registered and find your group.
+It’s easy for kids and families to jump right in! There are classes going on every Sunday. Simply stop by our check-in desk just inside the Kids’ Wing and we can help you get registered and find your group.
 
 ::cta connect Get Connected
 

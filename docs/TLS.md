@@ -1,31 +1,14 @@
 # TLS (Let's Encrypt) setup
 
-The site is served over HTTPS on the OCI server with a real Let's Encrypt
-certificate for **journeyofgrace.church** (SANs: `journeyofgrace.church`,
-`test.journeyofgrace.church`; HTTP-01 webroot challenge, fully automatic
-renewal). `test.journeyofgrace.church` still resolves to the same server and
-serves the same content.
-
-`www.journeyofgrace.church` is **not** on this server yet: the registrar's
-authoritative nameservers still return a CNAME to `ext-cust.squarespace.com`
-for `www`. Once the record points here (CNAME `www` -> `journeyofgrace.church`,
-or A `www` -> `129.146.181.82`), add the SAN and nginx will 301 www to the apex:
-
-```bash
-sudo /opt/certbot-venv/bin/certbot certonly --webroot \
-  -w /opt/jog/journeyofgrace-site/webroot \
-  -d journeyofgrace.church -d www.journeyofgrace.church -d test.journeyofgrace.church \
-  --cert-name journeyofgrace.church --expand --non-interactive --agree-tos \
-  --register-unsafely-without-email
-```
-
-The nginx server block for `www` already exists and only needs the widened cert
-(see `docker/nginx.conf`).
+The certificate covers **`journeyofgrace.church`**, **`www.journeyofgrace.church`**
+and **`test.journeyofgrace.church`** (HTTP-01 webroot challenge, fully automatic
+renewal). `www` and `test` both resolve to this server; `www` 301-redirects to
+the apex, while `test` serves the same content as the apex.
 
 A wildcard cert (`*.journeyofgrace.church` + `journeyofgrace.church`) was issued
 once via manual DNS-01 but expired 2026-11-08; it has been replaced by the
-webroot cert above (apex + test only, so subdomains other than `test` are no
-longer covered). Revisit wildcard automation when moving DNS to Cloudflare.
+webroot cert above. Other subdomains are not covered until a wildcard is
+automated — revisit when moving DNS to Cloudflare.
 
 ## How it works
 

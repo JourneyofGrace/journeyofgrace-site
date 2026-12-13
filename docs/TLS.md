@@ -6,10 +6,21 @@ certificate for **journeyofgrace.church** (SANs: `journeyofgrace.church`,
 renewal). `test.journeyofgrace.church` still resolves to the same server and
 serves the same content.
 
-`www.journeyofgrace.church` is **not** on this server yet (its DNS still points
-at Squarespace). Once the `www` record is changed to the server, add
-`-d www.journeyofgrace.church` to the bootstrap command and re-run it (see
-below); the nginx server block already lists `www`.
+`www.journeyofgrace.church` is **not** on this server yet: the registrar's
+authoritative nameservers still return a CNAME to `ext-cust.squarespace.com`
+for `www`. Once the record points here (CNAME `www` -> `journeyofgrace.church`,
+or A `www` -> `129.146.181.82`), add the SAN and nginx will 301 www to the apex:
+
+```bash
+sudo /opt/certbot-venv/bin/certbot certonly --webroot \
+  -w /opt/jog/journeyofgrace-site/webroot \
+  -d journeyofgrace.church -d www.journeyofgrace.church -d test.journeyofgrace.church \
+  --cert-name journeyofgrace.church --expand --non-interactive --agree-tos \
+  --register-unsafely-without-email
+```
+
+The nginx server block for `www` already exists and only needs the widened cert
+(see `docker/nginx.conf`).
 
 A wildcard cert (`*.journeyofgrace.church` + `journeyofgrace.church`) was issued
 once via manual DNS-01 but expired 2026-11-08; it has been replaced by the
